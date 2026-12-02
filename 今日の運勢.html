@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日の運勢</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Maru+Gothic:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday・やさしく落ち着いた女の子向け。動きは静かに「浮かび上がる」、音は鈴と風
+   IDEA 星と月のジュエリーボックス。4つの小窓を占い、霧が晴れると総合運が浮かぶ
+   PICTURE 2列×2段の丸窓の小箱。結果は何もないところから総合運が浮かぶ便箋
+   COLOUR ミルクベージュ地 #f7efe9、くすみローズ #c98a95、ラベンダー #a99bc9、文字 #4a3540。極大吉は金、奇跡は虹
+   TYPE Shippori Mincho（見出し・運勢）+ Zen Maru Gothic（本文）+ Cormorant Garamond（英字の飾り）
+   LAYOUT 1カラム最大520px。入力→小箱→結果が縦に流れる。音のボタンは右上に固定 */
+:root{color-scheme:light;--bg:#f7efe9;--card:#fffaf7;--rose:#c98a95;--rose2:#e9c9cd;--lav:#a99bc9;--lav2:#ece6f5;--ink:#4a3540;--mute:#8d7680;--line:#ead8d6;--gold:#c9a45c;
+--rb:linear-gradient(100deg,#f0a3b6,#f3cf8f,#a9d8b6,#9fc2ec,#c3a9ea)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;min-height:100svh}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:64px 16px 40px}
+.en{font:italic 500 18px/1 "Cormorant Garamond",serif;color:var(--rose);letter-spacing:.06em;text-align:center;margin:0}
+h1{font:700 clamp(30px,8vw,40px)/1.25 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;margin:6px 0 10px;text-align:center;letter-spacing:.04em}
+.moon{display:block;margin:0 auto 6px;width:68px;height:68px}
+.lead{color:var(--mute);margin:0 auto 22px;font-size:15px;text-align:center;min-height:1.75em}
+.lead strong{color:var(--ink);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:26px 20px;box-shadow:0 10px 30px #c98a9522}
+.lb{display:block;font-weight:700;margin:0 0 10px;font-size:15px}
+.lb small{color:var(--mute);font-weight:400;margin-left:6px}
+.f{margin-bottom:24px}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:13px 18px;border-radius:999px;border:1px solid var(--rose2);background:#fff;color:var(--ink)}
+input::placeholder{color:#c3b0b6}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+.chips{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:420px){.cz{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chip{font:inherit;font-size:15px;min-height:48px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:6px 2px;line-height:1.3}
+.chip small{display:block;color:var(--mute);font-size:11px;white-space:nowrap}
+.chip:hover{border-color:var(--rose)}
+.chip[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff}
+.chip[aria-pressed=true] small{color:#fff0f2}
+.big{display:block;width:100%;font:700 18px/1 "Zen Maru Gothic",sans-serif;letter-spacing:.08em;padding:18px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(135deg,#d49aa4,#b8a3d6);color:#fff;box-shadow:0 8px 20px #c98a9555}
+.big:active{transform:translateY(1px)}
+.big:disabled{opacity:.5;cursor:not-allowed}
+.err{color:#c0566a;font-size:14px;min-height:1.4em;margin:10px 0 0;text-align:center}
+.hide{display:none!important}
+/* sound toggle */
+.snd{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 75%,transparent);backdrop-filter:none;opacity:.9;color:var(--rose);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px #c98a9522}
+.snd svg{width:20px;height:20px}
+.snd .off{display:none}
+.snd[aria-pressed=false]{color:var(--mute)}
+.snd[aria-pressed=false] .on{display:none}
+.snd[aria-pressed=false] .off{display:block}
+/* box */
+.box{background:var(--card);border:1px solid var(--line);border-radius:32px;padding:22px 18px;position:relative;box-shadow:0 14px 40px #a99bc933}
+.box::before{content:"";position:absolute;inset:8px;border:1px dashed var(--rose2);border-radius:26px;pointer-events:none}
+.who{text-align:center;font-size:14px;color:var(--mute);margin-bottom:18px;position:relative}
+.who b{color:var(--ink);font-size:17px}
+.reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;position:relative;max-width:340px;margin:0 auto}
+.reel{text-align:center}
+.reel .k{font-size:14px;margin-top:8px;color:var(--mute)}
+.win{font:inherit;color:inherit;padding:0;cursor:default;width:100%;max-width:140px;margin:0 auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--lav2));border:2px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden;transition:border-color .8s,box-shadow .8s,background .8s}
+.win.next{cursor:pointer;border-color:var(--rose2)}
+.win.next::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 7px #e9c9cdaa;opacity:0;animation:breathe 2.4s ease-in-out infinite;will-change:opacity}
+@keyframes breathe{50%{opacity:1}}
+.win .v{position:relative;z-index:2;font:700 clamp(28px,8vw,38px)/1 "Shippori Mincho",serif;white-space:nowrap;color:#c9b8c0;transition:opacity .5s}
+.win .v small{font-size:.45em;margin-left:2px}
+.win.plain{border-color:color-mix(in srgb,var(--tc) 50%,var(--line));box-shadow:none;background:radial-gradient(circle at 35% 30%,#fff,var(--lav2))}
+.win.gold{border-color:#c9a45c;border-width:3px;background:radial-gradient(circle at 35% 30%,#fffaf0,#f4e2b4);box-shadow:0 0 0 4px #e9d3a0aa,0 0 22px 6px #f3dcaa}
+.win .badge{position:absolute;z-index:3;bottom:16%;left:50%;transform:translateX(-50%);font:700 12px/1 "Zen Maru Gothic",sans-serif;letter-spacing:.1em;color:#fff;background:#c9a45c;border-radius:999px;padding:4px 9px;white-space:nowrap;animation:fadeIn .6s ease 1s both}
+.win.gold::before{content:"";position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;z-index:1;background:radial-gradient(circle,#f3dcaa,transparent 65%);transform:scale(0);opacity:0;animation:glow 1.2s ease-out forwards}
+.win.gold .v{animation:fadeIn .6s ease .5s both}
+.win.fade .v{opacity:0}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.win.q0,.win.q1,.win.q2{box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 14%,transparent)}
+@keyframes flash{35%{opacity:.9}100%{opacity:0}}
+.win.on.q4 .v{color:#d9688f}
+.win.on.q7{border:3px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--rb) border-box!important;box-shadow:0 0 0 4px #fff,0 0 22px 6px #f3c6d4}
+.win.on.q7 .v{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:born .75s cubic-bezier(.2,.8,.3,1) both!important}
+@keyframes born{0%{opacity:0;transform:scale(.15);filter:brightness(2.2) blur(3px)}35%{opacity:1;filter:brightness(1.6) blur(0)}100%{opacity:1;transform:scale(1);filter:none}}
+.wfx{position:absolute;pointer-events:none;will-change:transform,opacity}
+.wfx.star{left:50%;top:50%;width:84px;height:4px;margin-top:-2px;z-index:2;transform-origin:0 50%;border-radius:3px;background:linear-gradient(90deg,#e9b949,#f3cf8fcc 25%,#f3cf8f44 60%,transparent);filter:drop-shadow(0 0 3px #f3cf8f);opacity:0;animation:shoot .75s cubic-bezier(.3,.1,.6,1) forwards}
+.wfx.star::before{content:"";position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#fff8e0;box-shadow:0 0 6px 3px #f3cf8f,0 0 14px 6px #e9b94988}
+@keyframes shoot{0%{opacity:0;transform:translate3d(78px,-78px,0) rotate(-45deg)}15%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translate3d(0,0,0) rotate(-45deg)}}
+.wfx.pop{left:50%;top:50%;width:var(--p,60px);height:var(--p,60px);margin:calc(var(--p,60px)/-2) 0 0 calc(var(--p,60px)/-2);border-radius:50%;z-index:2;background:radial-gradient(circle,#fff6d8,#f3cf8faa 40%,transparent 70%);opacity:0;animation:popA .6s ease-out var(--dl,0s) forwards}
+@keyframes popA{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
+.wfx.spk{left:50%;top:50%;border-radius:50%;z-index:2;opacity:0;animation:spkA .8s cubic-bezier(.15,.7,.3,1) var(--dl,0s) forwards}
+@keyframes spkA{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(1)}}
+.win.wait .v{opacity:0!important;animation:none!important}
+.win .v.tick{animation:tick .22s ease-out both!important}
+@keyframes tick{0%{transform:scale(1.25);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
+.win.beam2::after{content:"";position:absolute;inset:-10%;z-index:3;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%);transform:translateX(-120%);animation:beam .8s ease-in-out forwards}
+@keyframes auroraA{0%{opacity:0;transform:translate3d(-30%,0,0)}30%{opacity:.9}70%{opacity:.9}100%{opacity:0;transform:translate3d(30%,0,0)}}
+@keyframes auroraB{0%{opacity:0;transform:translate3d(-15%,0,0)}35%{opacity:.55}70%{opacity:.55}100%{opacity:0;transform:translate3d(20%,0,0)}}
+@keyframes gather{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}
+.win.instant .v{animation:none!important;opacity:1!important}
+.win.instant::before,.win.instant::after{display:none}
+.win.on{border-color:var(--tc);box-shadow:0 0 0 4px color-mix(in srgb,var(--tc) 20%,transparent);background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--tc) 14%,#fff))}
+.win.on .v{color:var(--tc);animation:blurIn 1s cubic-bezier(.2,.7,.3,1) both}
+.win.beam::after{content:"";position:absolute;inset:-10%;z-index:3;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%);transform:translateX(-120%);animation:beam .8s ease-in-out forwards}
+.win.beam .v{animation:fadeIn .6s ease .5s both}
+@keyframes beam{to{transform:translateX(120%)}}
+@keyframes blurIn{from{opacity:0;filter:blur(4px);transform:translate3d(0,6px,0)}to{opacity:1;filter:blur(0);transform:translate3d(0,0,0)}}
+.win .v,.hero .t{will-change:transform,opacity,filter;backface-visibility:hidden}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.dots{display:flex;justify-content:center;gap:8px;margin:20px 0 10px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);transition:background .6s}
+.dots i.lit{background:var(--tc)}
+.dots i.lit.rbw{background:var(--rb)}
+.msg{text-align:center;font:500 17px/1.4 "Shippori Mincho",serif;min-height:1.5em;margin:0 0 14px;color:var(--rose)}
+.spark{position:absolute;pointer-events:none;z-index:5;color:var(--gold);font-size:14px;line-height:1}
+.sp-out{animation:spOut 1.3s ease-out forwards}
+@keyframes spOut{0%{opacity:0;transform:translate(0,0) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
+.sp-in{animation:spIn 1.3s ease-in forwards;animation-delay:var(--dl)}
+@keyframes spIn{0%{opacity:0;transform:translate(var(--dx),var(--dy))}25%{opacity:1}100%{opacity:0;transform:translate(0,0) scale(.3)}}
+/* result */
+.letter{background:#fff;border-radius:24px;padding:28px 22px 24px;position:relative;box-shadow:0 18px 44px #c98a9533;border:1px solid var(--line)}
+.letter::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;border-radius:24px 24px 0 0;background:var(--tc)}
+.letter.k8::before{background:var(--rb)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nm{font:700 20px/1.3 "Shippori Mincho",serif}
+.meta{font-size:13px;color:var(--mute)}
+.stamp{flex:none;width:58px;height:58px;border-radius:50%;border:1.5px solid var(--rose);color:var(--rose);display:grid;place-items:center;font:italic 500 13px/1.1 "Cormorant Garamond",serif;text-align:center;transform:rotate(-10deg)}
+.hero{text-align:center;margin:16px 0 6px;padding:18px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero .cap{font-size:13px;color:var(--mute);letter-spacing:.2em}
+.hero .t{display:inline-block;position:relative;z-index:2;font:700 clamp(58px,17vw,84px)/1.2 "Shippori Mincho",serif;color:var(--tc);letter-spacing:.08em}
+.k8 .hero .t{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .t.in{animation:heroIn 1.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes heroIn{from{opacity:0;filter:blur(5px);transform:translate3d(0,12px,0)}to{opacity:1;filter:blur(0);transform:translate3d(0,0,0)}}
+@keyframes heroSoft{from{opacity:0;transform:translate3d(0,10px,0) scale(.94)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.k8 .hero .t.in{animation-name:heroSoft;animation-duration:1.3s}
+.hero.beam::after{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-120%);animation:beam 1s ease-in-out var(--h0,0s) forwards}
+.hero.aur::before,.hero.aur::after{content:"";position:absolute;left:-10%;right:-10%;top:-10%;bottom:-10%;z-index:1;opacity:0;pointer-events:none;will-change:transform,opacity;-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent);mask-image:radial-gradient(closest-side,#000 45%,transparent)}
+.hero.aur::before{background:linear-gradient(110deg,transparent 12%,#f0a3b6bb 28%,#f3cf8fbb 40%,#a9d8b6bb 52%,#9fc2ecbb 64%,#c3a9eabb 76%,transparent 90%);animation:auroraA 1s cubic-bezier(.45,0,.55,1) var(--a0,0s) forwards}
+.hero.aur::after{background:linear-gradient(100deg,transparent 20%,#c3a9ea99 35%,#9fc2ec99 48%,#a9d8b699 60%,#f0a3b699 74%,transparent 88%);animation:auroraB 1s cubic-bezier(.45,0,.55,1) calc(var(--a0,0s) + .08s) forwards}
+.hero .pt{position:absolute;bottom:4%;border-radius:50%;z-index:1;opacity:0;pointer-events:none;will-change:transform,opacity;animation:ptUp 1.3s cubic-bezier(.3,.6,.4,1) var(--dl) forwards}
+@keyframes ptUp{0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),-190px,0) scale(1)}}
+.hero.glow::before{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;z-index:1;background:radial-gradient(circle,#f3dcaa,transparent 65%);transform:scale(0);opacity:0;animation:glow 1.4s ease-out var(--h0,0s) forwards}
+@keyframes glow{50%{opacity:.9}to{transform:scale(1.4);opacity:0}}
+.ladder{display:flex;justify-content:center;gap:5px;margin:6px 0}
+.ladder i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.ladder i.on{background:var(--tc)}
+.ladder.grow i.on{transform-origin:left;animation:grow .35s ease both;animation-delay:calc(var(--d,0s) + var(--i)*.08s)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.avg{margin:4px 0 6px;font-size:14px;color:var(--mute)}
+.avg b{color:var(--tc);font:700 18px "Shippori Mincho",serif}
+.cc .lv small{font-size:.6em;margin-left:1px}
+.rbt{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.hero.calm .t.in{animation-duration:2.2s}
+.hero.rose::before{content:"";position:absolute;left:50%;top:50%;width:300px;height:200px;margin:-100px 0 0 -150px;border-radius:50%;z-index:1;background:radial-gradient(closest-side,#f3c6d4cc,transparent);opacity:0;animation:fadeIn 1.6s ease var(--h0,0s) forwards}
+.k8 .ladder i.on{background:var(--rb)}
+.lnote{font-size:13px;color:var(--mute);margin:0;letter-spacing:-.02em}
+.rare{font:500 15px/1.5 "Shippori Mincho",serif;color:var(--tc);margin:6px 0 0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 4px}
+.cc{background:color-mix(in srgb,var(--tc) 9%,#fff);border-radius:18px;padding:12px 14px}
+.cc .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.cc .k{font-size:13px;color:var(--mute)}
+.cc .lv{font:700 20px "Shippori Mincho",serif;color:var(--tc);white-space:nowrap}
+.cc p{margin:0;font-size:13.5px;line-height:1.65}
+.sec{margin-top:22px}
+.sec h3{font:700 17px/1.3 "Shippori Mincho",serif;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec h3::before{content:"✦";color:var(--lav);font-size:13px}
+.adv{margin:0;font-size:16px;background:var(--lav2);border-radius:18px;padding:14px 16px;word-break:auto-phrase}
+.lucky{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lk{border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.lk.wide{grid-column:1/-1;background:color-mix(in srgb,var(--rose) 7%,#fff)}
+.lk span{display:block;font-size:12.5px;color:var(--mute)}
+.lk b{font-size:15.5px;display:block}
+.sw{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid #0002;vertical-align:-2px;margin-right:6px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.btn2{font:700 15px "Zen Maru Gothic",sans-serif;min-height:48px;border-radius:999px;border:1px solid var(--rose2);background:#fff;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:8px}
+.btn2:hover{border-color:var(--rose)}
+.btn2.x{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn2.wide2{grid-column:1/-1}
+.btn2.wide{grid-column:1/-1;min-height:56px;font-size:17px}
+.rv{opacity:0;animation:fadeUp .8s ease forwards;animation-delay:var(--d,0s)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal{position:fixed;inset:0;z-index:40;background:#4a354099;display:grid;place-items:center;padding:20px}
+.mbox{background:var(--card);border-radius:24px;padding:14px;max-width:420px;width:100%;max-height:96svh;overflow:auto;text-align:center}
+.mbox img{display:block;width:auto;max-width:100%;max-height:calc(100svh - 190px);height:auto;margin:0 auto;border-radius:14px;box-shadow:0 8px 20px #0002}
+.mbox p{margin:12px 0;font-size:15px}
+.mbox small{color:var(--mute);font-size:13px}
+.mbox .btn2{width:100%}
+footer{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 20px 40px;text-align:center;font-size:13px;color:var(--mute);line-height:1.7}
+footer p{margin:0;border-top:1px solid var(--line);padding-top:18px}
+/* mist */
+.mist{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;will-change:opacity;overflow:hidden;background:radial-gradient(120% 80% at 50% 45%,#fffaf7f2,#f7efe9e6 55%,#ece6f5d9)}
+.mist i{position:absolute;will-change:transform;width:90vmax;height:60vmax;border-radius:50%;background:radial-gradient(closest-side,#ffffffcc,#ffffff00);left:50%;top:50%;margin:-30vmax 0 0 -45vmax}
+.mist i:nth-child(2){background:radial-gradient(closest-side,#efe6f7bb,#efe6f700);transform:translate(-18vmax,12vmax)}
+.mist i:nth-child(3){background:radial-gradient(closest-side,#f6e3e7bb,#f6e3e700);transform:translate(20vmax,-14vmax)}
+.mist.in{animation:mistIn .65s ease-in forwards;pointer-events:auto}
+.mist.out{animation:mistOut 1.4s ease-out forwards}
+.mist.out i:nth-child(1){animation:drift1 1.4s ease-out forwards}
+.mist.out i:nth-child(2){animation:drift2 1.4s ease-out forwards}
+.mist.out i:nth-child(3){animation:drift3 1.4s ease-out forwards}
+@keyframes mistIn{from{opacity:0}to{opacity:1}}
+@keyframes mistOut{from{opacity:1}to{opacity:0}}
+@keyframes drift1{to{transform:scale(1.25)}}
+@keyframes drift2{to{transform:translate(-40vmax,18vmax) scale(1.2)}}
+@keyframes drift3{to{transform:translate(42vmax,-20vmax) scale(1.2)}}
+.emerge{animation:emerge 1.4s cubic-bezier(.2,.7,.3,1) both}
+@keyframes emerge{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:380px){.cards,.lucky{grid-template-columns:minmax(0,1fr)}.reels{gap:14px}}
+@media(prefers-reduced-motion:reduce){.mist{display:none}*,*::before,*::after{animation-duration:.3s!important;animation-delay:0s!important;animation-iteration-count:1!important}.win.beam::after,.hero.beam::after,.hero.glow::before,.spark{display:none}}
+</style>
+</head>
+<body>
+<svg id="sky" aria-hidden="true"></svg>
+<div class="mist" id="mist" aria-hidden="true"><i></i><i></i><i></i></div>
+<button class="snd" id="snd" type="button" aria-pressed="true" aria-label="音のオン・オフ"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<main>
+  <section id="s1">
+    <svg class="moon" viewBox="0 0 68 68" aria-hidden="true"><path d="M44 10a26 26 0 1 0 14 40A22 22 0 0 1 44 10z" fill="#e9c9cd"/><path d="M54 14l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#c9a45c"/><circle cx="60" cy="32" r="1.6" fill="#a99bc9"/></svg>
+    <p class="en">Today's fortune</p>
+    <h1>今日の運勢</h1>
+    <p class="lead" id="lead"></p>
+    <form class="panel" id="form" novalidate>
+      <div class="f">
+        <label class="lb" for="name">お名前<small>ニックネームでもOK</small></label>
+        <input type="text" id="name" maxlength="16" autocomplete="nickname" placeholder="例：さくら">
+      </div>
+      <div class="f">
+        <span class="lb">血液型</span>
+        <div class="chips" id="blood" role="group" aria-label="血液型"></div>
+      </div>
+      <div class="f">
+        <span class="lb">星座</span>
+        <div class="chips cz" id="sign" role="group" aria-label="星座"></div>
+      </div>
+      <button class="big" type="submit">運勢を占う</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="s2" class="hide">
+    <div class="box" id="box">
+      <div class="who"><b id="wName"></b> さん<br><span id="wType"></span>・<span id="wDate"></span></div>
+      <div class="reels" id="reels"></div>
+      <div class="dots" id="dots"></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <button class="big" id="go" type="button">占う（1／4）</button>
+    </div>
+  </section>
+
+  <section id="s3" class="hide" aria-live="polite"></section>
+</main>
+<div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-label="画像を保存">
+ <div class="mbox"><img id="shot" alt="今日の運勢の結果画像"><p>この画面をスクリーンショットして保存してね</p><button class="btn2" id="mclose" type="button">閉じる</button></div>
+</div>
+<footer><p>本サービスは、娯楽を目的とした占いコンテンツです。占い結果は将来の出来事や恋愛の成就を保証するものではありません。日々の生活を楽しむための参考としてご利用ください。</p></footer>
+
+<script>
+{
+const D={"overall": [["今日は、うまくいかないことが少し目につく日。でもそれは、あなたがだめだからじゃない。予定をひとつ減らして、早めに眠れば大丈夫。", "気持ちが沈みやすい一日かもしれない。誰かと比べそうになったら、スマホを置いて温かい飲み物を。今日は自分を守ることを最優先にすれば大丈夫。", "思い通りにいかなくても、今日はそういう日なだけ。大事な決めごとは明日に回して、好きなものに囲まれて過ごせば、それで十分。"], ["今はまだ、つぼみの時期。急がなくていいよ。小さなことをひとつ丁寧に終わらせると、夕方から少しずつ流れが変わっていくかもしれません。", "出だしはゆっくりでも、後半に向けて上向いていきそうな日。朝うまくいかなくても、気にしすぎないで。夜には少し軽くなっているかもしれません。", "すぐに答えが出なくても大丈夫な日。焦らず待つことも、ちゃんと前に進んでいることのひとつ。今日は自分のペースを守ってね。"], ["大きな波のない、おだやかな一日。いつも通りを丁寧に過ごすことが、今日のいちばんのお守りです。小さな「よかった」を数えてみて。", "安定した流れの中にいる日。特別なことをしなくても、少しずつ整っていきそうです。寝る前に、今日できたことをひとつ思い出してみて。", "可もなく不可もない、と思える日こそ大切に。気持ちが落ち着いている今は、自分の本音に気づきやすいタイミングです。"], ["ささやかな幸せが見つかりやすい日。おいしい、きれい、うれしい。小さな気持ちを言葉にすると、今日がもう少しやさしくなります。", "大きな出来事はなくても、ふとした瞬間に心がほどける日。帰り道の空や、誰かのひとことに、ちゃんと気づける自分でいてね。", "肩の力を抜くほど、いいことが寄ってきそうな日。完璧じゃなくていいから、今日は自分に少しだけ甘くしてあげて。"], ["やわらかな追い風が吹いている日。気になっていたことに、一歩だけ踏み出してみて。大きな一歩じゃなくて、本当に一歩でいいよ。", "気持ちが前を向きやすい一日。迷っていた連絡や、後回しにしていたことに手をつけると、思ったより軽く進みそう。", "あなたの良さが、自然と周りに伝わりやすい日。無理に頑張らなくても大丈夫。いつもの笑顔で過ごすことを意識してみましょう。"], ["ものごとがすっと噛み合いやすい、気持ちのいい一日になる予感。迷っていたことも、今日なら自分で決められそうです。そのうれしさを、誰かにも分けてあげて。", "あなたの頑張りが、形になって見えてきそうな日。今日くらいは、自分をしっかり褒めてあげて。", "流れが味方してくれそうな日。やりたいと思っていたことを、少し始めてみるのもよさそうです。うまくいったら、寝る前にその気持ちを書き留めておいて。"], ["めったにめぐってこない、特別な日。今日始めたことや伝えた気持ちは、長く続く流れになりそう。浮かれすぎず、大切に使ってね。", "めったにない、澄んだ運の日。いつもなら迷うことも、今日は自分を信じて選んで大丈夫。その選択を、あとで振り返れるように残しておいて。", "いろんなことが、きれいにつながりやすい日。特別な何かをしなくても、ふだんの自分のままで届くものがありそうです。"], ["めったに出会えない、奇跡みたいな一日。願いごとを、そっと言葉にしてみて。叶うかどうかより、自分の本当の気持ちに出会えることが今日の贈りもの。", "めったに出会えない日に、出会えたあなたへ。今日感じたうれしさは、しんどい日のお守りになるかもしれません。ノートの隅に、日付と一緒に残しておいて。", "長いあいだ頑張ってきたあなたに、空がくれたような日。誰かのためじゃなく、自分のために、今日いちばんしたいことを選んでみて。"]], "cats": {"恋愛": [["今日は追いかけるより、自分を大切にする日。返信はゆっくりで大丈夫。", "あの人の返信が遅くても、あなたの価値は何も変わらないよ。", "既読のままでも、今日は深読みしないで。夜の考えごとは大きく見えるから。", "前の恋を思い出しても、責めなくていい。それだけ本気だったってこと。", "曖昧な関係に答えを出そうとするのは、今日じゃなくて大丈夫。", "誰かに選ばれるより先に、自分で自分を選んであげる日にしよう。"], ["何気ない雑談から、少しだけ距離が縮まりそう。天気の話からで十分。", "返信を待つあいだは、好きな音楽を一曲。待つ時間も自分のものにしよう。", "相手の気持ちを想像しすぎず、今日は自分の気持ちをひとつ確かめてみて。", "久しぶりの人にスタンプをひとつ。軽い連絡が、いい流れを運んできそう。", "「私ばっかり」と思ったら、少し手を離してみて。見えてくるものがあるよ。", "完璧な返事を考えなくていい。今のままの言葉が、いちばん伝わる日。"], ["迷っていた連絡を、そっと送ってみるのもよさそうです。気持ちを言葉にするきっかけになるかも。", "あなたの笑顔が、いちばんの魅力になる日。目が合ったら、にっこりしてみて。", "素直な「うれしい」を伝えると、関係がひとつやわらかくなりそう。", "新しい出会いにも、今の関係にも、心を少しだけ開いてみて。", "気になる人の話を最後まで聞いてあげると、あたたかい空気が生まれそう。", "自分を好きでいられる日は、人にもやさしい気持ちが伝わりやすいかも。"]], "仕事": [["大事な決めごとは明日に回して。今日は見直しや確認に向いている日。", "送る前に、メッセージをもう一度だけ読み返すと安心。", "できなかったことより、今日終わらせたことをひとつ数えてみて。", "頼まれごとを全部引き受けなくて大丈夫。断るのも大事な仕事です。"], ["午前中にひとつ片付けると、午後がぐっと軽くなりそう。", "小さな頼まれごとを丁寧に。その姿勢を見てくれる人がいるかもしれません。", "やることを書き出すだけで、頭の中が静かになる日。", "いつもの作業に、ひとつだけ工夫を足してみて。気分が変わるよ。"], ["ふと浮かんだアイデアは、すぐメモを。いいひらめきに出会える予感です。", "後回しにしていたことに、少し手をつけてみるのもよさそう。思ったより早く終わるかも。", "あなたの意見が、伝わりやすい日かもしれません。遠慮せずに言葉にしてみて。", "勉強や資格のことを調べると、続けやすい方法が見つかりそう。"]], "金運": [["ついで買いは少し控えめに。カゴに入れたら、一度深呼吸してみましょう。", "疲れた日の買いものは、明日の自分に相談してから決めよう。", "お財布のレシートを整理すると、気持ちまですっきりしそう。", "今日は使わない日にしてみるのもいいかも。小さな達成感がもらえるよ。"], ["カフェ代を少しだけ節約して、小さな貯金箱へ入れてみて。", "ポイントの期限を確認してみて。うれしい発見がありそう。", "家にあるもので一品つくると、満足感も節約もいっしょに手に入る日。", "欲しいものはメモに残すだけにして、一週間後に見直してみて。"], ["自分をいたわる時間を、少しつくってみるのもよさそうです。", "人にささやかなごちそうをすると、あとでいい形で巡ってきそう。", "お金の使い方を見直すと、自分の大切なものがはっきりする日。", "前から気になっていたことを、ひとつ調べてみるのもよさそうです。"]], "健康": [["今夜は早めにお風呂へ。ゆっくり眠ることを、今日のいちばんの予定に。", "画面を見る時間を少し減らして、目と心を休ませてあげて。", "疲れを感じたら、それは休んでいいよという合図。無理しないでね。", "温かい飲みものを、両手で包んでゆっくり飲んでみて。"], ["お水をこまめに飲むことを、意識してみましょう。", "ひと駅分のおさんぽくらいが、今日のちょうどいい運動。", "寝る前に肩をぐるっと回して、ひと息ついてみて。", "深呼吸を3回。それだけで、気持ちが少し整う日です。"], ["体を動かしたくなる予感の日。新しいストレッチを試してみるのもよさそうです。", "朝の光を少し浴びると、一日を気持ちよく過ごせそう。", "好きな音楽をかけて体を動かすと、気分まで晴れていきそう。", "ごはんを一口ずつ味わうと、心まで満たされる日。"]]}, "items": ["ハーブティー", "手帳", "ハンドクリーム", "アイマスク", "ルームソックス", "文庫本", "マグカップ", "香りのいい入浴剤", "ヘアオイル", "リップクリーム", "白いハンカチ", "ボールペン", "付せん", "ポストカード", "ミニ鏡", "ヘアクリップ", "やわらかいブランケット", "お気に入りのタオル", "はちみつ", "チョコレート", "ノート", "小さな花", "キャンドル", "パジャマ", "くし", "ネイルオイル", "ポーチ", "マスキングテープ", "イヤリング", "ホットミルク"], "colors": [["ピンク", "#f29bb5"], ["赤", "#e0474c"], ["オレンジ", "#f39a3d"], ["黄色", "#f5d142"], ["緑", "#4fae6a"], ["水色", "#7cc8ec"], ["青", "#3d6fd1"], ["紫", "#9367c9"], ["白", "#ffffff"], ["ベージュ", "#e3cfae"], ["茶色", "#8b5a3c"], ["黒", "#2b2b2b"], ["金色", "#d4a937"], ["銀色", "#b9bec6"]], "actions": ["今日起きられた自分を、心の中でほめてみる", "今日の服を選んだ自分に「いいね」と言ってみる", "ここまで一日を過ごした自分に「おつかれさま」と言ってみる", "最近がんばったことを1つ思い出して、自分をほめてみる", "小さな「できた」を1つ見つけて、自分をほめてみる", "今日ていねいにできたことを1つ思い出してみる", "自分のいいところを1つ、声に出さずに言ってみる", "がんばりすぎた自分に「十分だよ」と言ってみる", "今日の自分に花丸をつけるつもりで、ノートに○を描いてみる", "手帳の今日の日付に、小さな星マークをつけてみる", "苦手なことに向き合った自分を思い出してみる", "今日ちゃんとごはんを食べた自分をほめてみる", "誰かに親切にできた瞬間を思い出してみる", "「よくやってるよ」と自分に言ってみる", "最近のちょっとした成長を1つ見つけてみる", "去年の自分より成長したところを1つ考えてみる", "自分の笑顔のいいところを思い浮かべてみる", "今日のがんばりを3語で表してみる", "自分の声のいいところを考えてみる", "いつもの習慣を続けている自分をほめてみる", "自分の名前を、やさしい声で心の中で呼んでみる", "鏡の自分に、小さくうなずいてみる", "今日の自分に「ありがとう」と言ってみる", "落ちこんだ日も乗りこえてきた自分を思い出してみる", "自分の手を見て「いつもありがとう」と思ってみる", "我慢できたことを1つ思い出してみる", "人の話をちゃんと聞けた瞬間を思い出してみる", "自分の好きな仕草を1つ思い浮かべてみる", "自分が大切にしている考え方を1つ書いてみる", "今日やらなくてよかったことを、手放せた自分をほめてみる", "いつも通りに過ごせた自分を認めてみる", "自分のセンスが光った場面を思い出してみる", "最近ほめられたことを1つ思い出してみる", "自分らしいと思える瞬間を1つ書いてみる", "自分のペースを守れたことを思い出してみる", "今日の自分に、拍手を小さく3回してみる", "「わたし、けっこういい感じ」と心の中で言ってみる", "自分の努力を、友だちの話のように聞いてみる", "今日うまくいかなかったことにも「挑戦できた」と言い換えてみる", "完璧じゃなくても大丈夫、と自分に言ってみる", "「大丈夫、なんとかなる」と心の中でつぶやいてみる", "「今日もよくやってる」と小さく声に出してみる", "「ゆっくりでいい」とメモに書いてみる", "「わたしはわたしでいい」と心の中でつぶやいてみる", "「いいことが待っているかも」と小さく声に出してみる", "「深呼吸すれば平気」とメモに書いてみる", "「ちょっと休もう」と心の中でつぶやいてみる", "「今日の私、悪くない」と小さく声に出してみる", "「ここまで来られた」とメモに書いてみる", "「焦らなくていい」と心の中でつぶやいてみる", "「笑ったもん勝ち」と小さく声に出してみる", "「できることからやろう」とメモに書いてみる", "「自分を大切にしよう」と心の中でつぶやいてみる", "「明日はまた新しい日」と小さく声に出してみる", "「小さな一歩で十分」とメモに書いてみる", "「気分は自分で選べる」と心の中でつぶやいてみる", "「私の味方は私」と小さく声に出してみる", "「いい一日にしよう」とメモに書いてみる", "「楽しんでいこう」と心の中でつぶやいてみる", "「なんだか楽しくなってきた」と小さく声に出してみる", "「ありがとう、私」とメモに書いてみる", "「それでもいいじゃない」と心の中でつぶやいてみる", "「今日はこれで満点」と小さく声に出してみる", "「ふわっといこう」とメモに書いてみる", "「肩の力を抜いてみよう」と心の中でつぶやいてみる", "「好きなものを大事にしよう」と小さく声に出してみる", "「心はいつでも自由」とメモに書いてみる", "「いい風が吹いてきた」と心の中でつぶやいてみる", "「私らしくいこう」と小さく声に出してみる", "「やさしい気持ちでいよう」とメモに書いてみる", "肩をゆっくり後ろに5回まわしてみる", "首をゆっくり左右にかたむけてみる", "両手をぐーっと上に伸ばして、背伸びしてみる", "手をぎゅっとにぎって、ぱっと開くのを5回してみる", "ゆっくり3回、深呼吸してみる", "4秒吸って、6秒はく呼吸を3回してみる", "肩をすくめて、すとんと落としてみる", "手首をくるくるまわしてみる", "足首をくるくるまわしてみる", "背すじをすっと伸ばして座り直してみる", "目を閉じて、30秒だけ休んでみる", "遠くの景色を10秒ながめてみる", "手のひらをこすり合わせて、あたたかさを感じてみる", "両手を組んで、前にぐーっと伸ばしてみる", "口角を上げて、5秒キープしてみる", "おでこを軽くなでて、力を抜いてみる", "あごの力をふっとゆるめてみる", "胸をひらくように、両腕を後ろに伸ばしてみる", "座ったまま、体を左右にゆっくりひねってみる", "指を1本ずつ、やさしく伸ばしてみる", "耳を軽くつまんで、くるくる回してみる", "肩に手をのせて、ひじで大きく円をかいてみる", "つま先をぎゅっと丸めて、ぱっと開いてみる", "ゆっくりまばたきを5回してみる", "頭のてっぺんから糸で引っぱられるイメージで姿勢を整えてみる", "両手で自分の肩をやさしくぽんぽんとしてみる", "息をはきながら、肩の力を抜いてみる", "おなかに手をあてて、呼吸を感じてみる", "ゆっくり首を回して、まわりを見わたしてみる", "立ち上がって、その場で軽く体をゆらしてみる", "かかとを上げ下げするのを10回してみる", "両腕をだらんと下げて、ぶらぶらゆらしてみる", "手をあたためるように、自分の手をにぎってみる", "目のまわりを、指先でやさしく押してみる", "自分をぎゅっと抱きしめてみる", "背中を丸めて、ゆっくり伸ばしてみる", "いすに深く座り直して、ひと息ついてみる", "手のひらを上にして、ひざの上で休ませてみる", "ふーっと長く息をはいてみる", "鼻歌をうたいながら、肩をゆらしてみる", "背伸びをしながら、あくびをしてみる", "両手で顔をつつんで、3秒休んでみる", "肩甲骨を寄せて、ゆるめるのを3回してみる", "ゆっくり歩くつもりで、足ぶみを10回してみる", "両手を胸にあてて、ゆっくり呼吸してみる", "腕を大きく広げて、のびのびしてみる", "顔の力を全部抜いて、ぼーっとしてみる", "手の甲をやさしくなでてみる", "体のどこがこっているか、ゆっくり感じてみる", "いらないスクリーンショットを3枚消してみる", "スマホのホーム画面のアプリを、1つだけ並べ替えてみる", "使っていないアプリを1つ消してみる", "未読の通知をすっきりさせてみる", "写真フォルダの、ぶれた写真を3枚消してみる", "好きな色の壁紙に変えてみる", "メールの不要なお知らせを5件消してみる", "カレンダーに楽しみな予定を1つ書きこんでみる", "メモアプリの古いメモを1つ整理してみる", "お気に入りの曲のプレイリストを1つ作ってみる", "スマホの画面の明るさを、目にやさしくしてみる", "通知を少しだけ減らしてみる", "ブックマークをひとつ整理してみる", "ダウンロードフォルダの不要なファイルを消してみる", "連絡先のアイコンを好きな写真にしてみる", "フォローしている中で、元気が出るアカウントを見に行ってみる", "見ていてつかれるアカウントを、そっとミュートしてみる", "スマホを5分だけ伏せて置いてみる", "寝る前のアラームを、好きな音に変えてみる", "写真のアルバムに名前をつけてみる", "元気が出る曲を1曲聴いてみる", "落ち着く曲を1曲聴いてみる", "子どものころに好きだった曲を1曲聴いてみる", "初めて好きになったアーティストの曲を1曲聴いてみる", "歌詞が好きな曲を1曲聴いてみる", "思い出の曲を1曲聴いてみる", "知らなかった曲を1曲聴いてみる", "季節に合う曲を1曲聴いてみる", "インストゥルメンタルの曲を1曲聴いてみる", "ピアノの曲を1曲聴いてみる", "ゆったりしたジャズを1曲聴いてみる", "好きなアーティストの昔の曲を1曲聴いてみる", "映画のサウンドトラックを1曲聴いてみる", "笑顔になれる曲を1曲聴いてみる", "朝に聴きたい曲を1曲聴いてみる", "夜に聴きたい曲を1曲聴いてみる", "雨の日に合う曲を1曲聴いてみる", "旅に出たくなる曲を1曲聴いてみる", "友だちがすすめていた曲を1曲聴いてみる", "口ずさめる曲を1曲聴いてみる", "好きな曲を口ずさんでみる", "好きな曲のサビだけ、心の中で歌ってみる", "今の気分に合う曲を選んでみる", "今日のテーマソングを1曲決めてみる", "好きな曲に合わせて、指でリズムをとってみる", "自然の音（波や雨）の音源を1分聴いてみる", "好きな歌手の声を思い出してみる", "知らないジャンルの曲を1曲聴いてみる", "好きな曲を友だちにすすめる気持ちで、選んでみる", "歌詞の中から、好きな一行を探してみる", "知らない言葉を1つ調べてみる", "今日の日付が何の日か調べてみる", "好きな花の花言葉を調べてみる", "気になっていたことを1つ調べてみる", "自分の星座の神話を調べてみる", "今の季節の二十四節気を調べてみる", "英語の単語を1つ覚えてみる", "好きな色の名前の由来を調べてみる", "季節の和菓子の名前を1つ調べてみる", "誕生石の意味を調べてみる", "月の満ち欠けを調べて、今日の月の形を知ってみる", "知らない国の首都を1つ調べてみる", "好きな食べ物の歴史を調べてみる", "ことわざを1つ覚えてみる", "美しい日本語を1つ調べてみる", "好きな作家の言葉を1つ探してみる", "今夜見える星座を調べてみる", "季節の旬の食べ物を1つ調べてみる", "行ってみたい場所の写真を検索してみる", "新しいレシピを1つ見てみる", "好きな動物の豆知識を1つ調べてみる", "色の名前を1つ覚えてみる", "手話でありがとうを調べてみる", "外国語のあいさつを1つ覚えてみる", "気になる本のあらすじを読んでみる", "自分の名前の漢字の意味を調べてみる", "好きな季語を1つ探してみる", "地元の歴史を1つ調べてみる", "好きな花の育て方を調べてみる", "心が温まる言葉を1つ探してみる", "鏡の前で、にっこり笑ってみる", "好きな動物の動画を1本見てみる", "笑った思い出を1つ思い出してみる", "おもしろかった話を思い出してみる", "口角を上げて、ひとこと「よし」と言ってみる", "かわいいと思うものを3つ思い浮かべてみる", "子どものころの変な口ぐせを思い出してみる", "好きな芸人さんのネタを思い出してみる", "笑顔の写真を1枚見てみる", "くすっと笑えるものを探してみる", "好きなキャラクターを思い浮かべてみる", "友だちとの笑い話を思い出してみる", "楽しい予定を思い浮かべてにやにやしてみる", "自分の笑い声を思い出してみる", "空を見上げて、なんとなく笑ってみる", "10秒間、鏡の前で満面の笑みを作ってみる", "「今日はいい日になる予感」と心の中でつぶやいてみる", "「わたしの気持ちを大切にしよう」と小さく声に出してみる", "「少しずつで大丈夫」とメモに書いてみる", "「ちゃんと前に進んでる」と心の中でつぶやいてみる", "「うまくいかない日もあっていい」と小さく声に出してみる", "「今の私で十分」とメモに書いてみる", "「いいことは小さくても幸せ」と心の中でつぶやいてみる", "「自分のペースでいこう」と小さく声に出してみる", "「やさしく、やわらかく」とメモに書いてみる", "「ひとりの時間も好き」と心の中でつぶやいてみる", "「今日を楽しもう」と小さく声に出してみる", "「ありのままでいい」とメモに書いてみる", "「ちょっとずつ好きになれる」と心の中でつぶやいてみる", "「また明日、がんばればいい」と小さく声に出してみる", "「わたしは、わたしの味方」とメモに書いてみる", "「心に花を咲かせよう」と心の中でつぶやいてみる", "「ゆるしてあげよう」と小さく声に出してみる", "「手放してもいい」とメモに書いてみる", "「たまには甘えてもいい」と心の中でつぶやいてみる", "「笑顔は自分のために」と小さく声に出してみる", "「わくわくしてもいい」とメモに書いてみる", "「一歩ずつ、やさしく」と心の中でつぶやいてみる", "「ほっとする時間を持とう」と小さく声に出してみる", "「ここにいていい」とメモに書いてみる", "「がんばった私に乾杯」と心の中でつぶやいてみる", "「今日の空もきれい」と小さく声に出してみる", "「思いきって楽しもう」とメモに書いてみる", "「大切なものはもう持ってる」と心の中でつぶやいてみる", "「ささやかな幸せに気づけた」と小さく声に出してみる", "「ふふっと笑おう」とメモに書いてみる", "今日の月の名前（三日月など）を調べてみる", "好きな星座の一等星の名前を調べてみる", "季節の花の名前を1つ覚えてみる", "気になる国の伝統のお菓子を調べてみる", "空の雲の種類を1つ覚えてみる", "好きな色の言い方を英語で調べてみる", "季節の和の色の名前を1つ調べてみる", "好きな動物の鳴き声の意味を調べてみる", "好きな果物の旬を調べてみる", "昔の人の季節の言葉を1つ調べてみる", "気になる映画の監督を調べてみる", "好きな曲ができた背景を調べてみる", "誕生花を調べてみる", "身近な植物の名前を1つ調べてみる", "知らなかった記念日を調べてみる", "好きな街の名前の由来を調べてみる", "世界のあいさつを1つ覚えてみる", "おいしいお茶のいれ方を調べてみる", "季節の行事の由来を調べてみる", "好きな宝石の意味を調べてみる", "手のひらを、ゆっくりグーパーしてみる", "両肩を前にまわして、後ろにまわしてみる", "背もたれに体をあずけて、ひと息ついてみる", "鼻からゆっくり吸って、口からゆっくりはいてみる", "首の後ろを、手でやさしく温めてみる", "目を閉じて、肩の重さを感じてみる", "腕を前でクロスして、ぎゅっと自分をつつんでみる", "手の指を組んで、くるっと裏返して伸ばしてみる", "立ったまま、ゆっくり左右に体をゆらしてみる", "ひざを軽く曲げ伸ばししてみる", "頬をふくらませて、ふっと息をはいてみる", "頭をやさしくなでてみる", "背中を壁につけて、まっすぐ立ってみる", "両手で首まわりをやさしく包んでみる", "ゆっくり大きなあくびをしてみる", "足を少し前に出して、つま先を上下させてみる", "座ったまま、胸をはって空を見上げるようにしてみる", "手首の内側を、親指でやさしく押してみる", "深く息を吸って、3秒止めて、ゆっくりはいてみる", "目を閉じて、自分の呼吸の音を聞いてみる", "3分間、目を閉じて瞑想してみる", "最近の自分の「えらい」を1つ書いてみる", "人に頼れた自分をほめてみる", "断れた自分をほめてみる", "休めた自分をほめてみる", "ちゃんと寝ようとした自分をほめてみる", "好きなことを大事にしている自分をほめてみる", "気持ちを言葉にできた自分をほめてみる", "新しいことをためした自分をほめてみる", "失敗から学べた自分をほめてみる", "誰かを思いやれた自分をほめてみる", "ちゃんと笑えた自分をほめてみる", "遅れても最後までやった自分をほめてみる", "自分の気持ちに気づけた自分をほめてみる", "いつも通りを守れた自分をほめてみる", "今日を始めた自分をほめてみる", "自分に「よくがんばってる」と書いた付箋を貼ってみる", "自分のいいところを、友だち目線で1つ書いてみる", "誰かに言われたほめ言葉を、もう一度かみしめてみる", "今日の自分にごほうびの言葉を贈ってみる", "小さな約束を守れた自分をほめてみる", "自分を3つの言葉で紹介してみる", "自分の好きなところを、色にたとえてみる", "元気がないときの「自分のお守り」を考えてみる", "自分がほっとする瞬間を3つ書いてみる", "自分のうれしいツボを1つ書いてみる", "自分にとっての「いい一日」を一言で書いてみる", "自分の大切にしたい価値観を1つ書いてみる", "自分を動物にたとえてみる", "自分を季節にたとえてみる", "自分の好きな時間帯を考えてみる", "好きと思える自分の習慣を1つ書いてみる", "自分を元気にする言葉を1つ探してみる", "自分が笑顔になるものリストを作ってみる", "自分の心地いい距離感を考えてみる", "自分の取扱説明書を1行だけ書いてみる", "自分らしさを感じる持ち物を1つ選んでみる", "10年前の自分にほめられそうなことを考えてみる", "自分にとっての「ごほうび」を3つ書いてみる", "自分の好きな言葉づかいを考えてみる", "いまの自分に必要なものを1つ考えてみる"]};
+const BLOODS=[{k:'A',r:.4},{k:'O',r:.3},{k:'B',r:.2},{k:'AB',r:.1}];
+const SIGNS=[['おひつじ座','3/21-4/19'],['おうし座','4/20-5/20'],['ふたご座','5/21-6/21'],['かに座','6/22-7/22'],['しし座','7/23-8/22'],['おとめ座','8/23-9/22'],['てんびん座','9/23-10/23'],['さそり座','10/24-11/22'],['いて座','11/23-12/21'],['やぎ座','12/22-1/19'],['みずがめ座','1/20-2/18'],['うお座','2/19-3/20']];
+const POP=120000000;
+/* 下から順。pは出現確率（%） */
+const TIERS=[
+ {n:'凶',c:'#a09aa8',p:5,m:'今日はゆっくりでいい日'},
+ {n:'末吉',c:'#7c96c8',p:10.068,m:'これから上向いていくかも'},
+ {n:'吉',c:'#6caf88',p:22.055,m:'おだやかな一日の予感'},
+ {n:'小吉',c:'#9a84cc',p:30,m:'小さな幸せの予感'},
+ {n:'中吉',c:'#ea8fae',p:20,m:'うれしい予感'},
+ {n:'大吉',c:'#d4465e',p:12.503,m:'きらきらの大吉'},
+ {n:'極大吉',c:'#c9a45c',p:0.274,m:'365回に1度の極大吉'},
+ {n:'奇跡',c:'#b0709a',p:0.1,m:'1000回に1回の奇跡'}];
+/* 4つの点数の合計の範囲（平均×4）。奇跡は4つとも100点 */
+const RANGE=[[240,259],[260,279],[280,303],[304,327],[328,351],[352,379],[380,399],[400,400]];/* 平均60〜64凶,65〜69末吉,70〜75吉,76〜81小吉,82〜87中吉,88〜94大吉,95〜99極大吉 */
+/* 点数ごとの色 */
+/* 点数をランクに当てはめる（総合運と同じ区切り） */
+const rankOf=v=>v===100?7:v>=95?6:v>=88?5:v>=82?4:v>=76?3:v>=70?2:v>=65?1:0;
+const scoreCol=v=>TIERS[rankOf(v)].c;
+const CATS=[['恋愛','恋愛運'],['仕事','仕事運'],['金運','金運'],['健康','健康運']];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dateJa=()=>{const d=new Date();return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'};
+const popOf=b=>Math.round(POP*BLOODS.find(x=>x.k===b).r/12/10000);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ===== 効果音（その場で合成。音源ファイルなし） ===== */
+let soundOn=true;
+try{soundOn=localStorage.getItem('omikuji-sound')!=='off'}catch(e){}
+let AC=null,master=null;
+function ac(){
+ if(!soundOn)return null;
+ try{
+  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination)}
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+ }catch(e){return null}
+}
+/* ひとつの鈴の音：倍音を重ねて、すっと減衰させる */
+function bell(f,t,dur,vol){
+ const c=AC;[[1,1],[2.01,.4],[2.76,.25],[5.4,.08]].forEach(([m,g])=>{
+  const o=c.createOscillator(),v=c.createGain();o.type='sine';o.frequency.value=f*m;
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol*g,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+dur*(m>2?.45:1));
+  o.connect(v).connect(master);o.start(t);o.stop(t+dur+.05)});
+}
+/* 神社の鈴「シャラン」：高い鈴をいくつも少しずつずらして鳴らす */
+function suzu(t,vol){
+ const r=rng(Math.floor(Math.random()*1e9));
+ for(let i=0;i<9;i++){bell(2300+r()*1300,t+i*.028+r()*.03,.9+r()*.6,vol*(1-i*.06))}
+}
+/* 風：ノイズを帯域で絞り、ふわっと強く→弱く */
+function wind(t,len){
+ const c=AC,n=Math.floor(c.sampleRate*len),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+ const src=c.createBufferSource();src.buffer=buf;
+ const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=.8;
+ bp.frequency.setValueAtTime(350,t);bp.frequency.linearRampToValueAtTime(1100,t+len*.45);bp.frequency.linearRampToValueAtTime(500,t+len);
+ const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+len*.4);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ src.connect(bp).connect(g).connect(master);src.start(t);src.stop(t+len);
+}
+const S={
+ start(k){if(!ac())return;const t=AC.currentTime+.02;wind(t,2.2);
+  if(k===7){/* 奇跡の日だけ：遠くの澄んだ鈴が3回＋ふわっと上がるきらめき */[0,.45,.9].forEach((d,i)=>bell(1975.5,t+.2+d,1.6,.07+i*.02));[2093,2637,3136,3951,4699].forEach((f,i)=>bell(f,t+1.4+i*.09,1,.06))}},
+ /* ド・レ・ミ・ファ */
+ step(i){if(!ac())return;const t=AC.currentTime+.02;const f=[1046.5,1174.7,1318.5,1396.9][i];bell(f,t,1.4,.22);bell(f*2,t+.06,.7,.06)},
+ /* 点数に応じて重ねる音（窓が光る瞬間に鳴らす） */
+ accent(v){if(!ac()||v<75)return;const t=AC.currentTime+.02;
+  if(v===100)[2093,2637,3136,4186,5274].forEach((f,i)=>bell(f,t+i*.06,.7,.09));
+  else if(v>=90)[2637,3520].forEach((f,i)=>bell(f,t+i*.08,.6,.08));
+  else bell(2093,t,.6,.07)},
+ sparkle(){if(!ac())return;const t=AC.currentTime+.02;[2093,2637,3136,4186].forEach((f,i)=>bell(f,t+i*.07,.6,.09))},
+ /* ソ・ラ・シ・ド（最後のドを長く響かせる）＋風 */
+ total(){if(!ac())return;const t=AC.currentTime+.02;[1568,1760,1975.5].forEach((f,i)=>bell(f,t+i*.2,.9,.2));bell(2093,t+.6,1.6,.22)},
+ /* 総合運が浮かぶ瞬間の音（運勢ごと） */
+ rank(k){if(!ac())return;const t=AC.currentTime+.02,C=[1046.5,1318.5,1568];
+  const chord=(at,dur,vol,add)=>[...C,...(add||[])].forEach(f=>bell(f,at,dur,vol));
+  if(k===0){bell(523.25,t,2.4,.2);bell(784,t+.05,1.8,.06)}
+  else if(k===1){bell(659.3,t,1.8,.18);bell(987.8,t+.28,1.6,.14)}
+  else if(k===2){chord(t,2.2,.1)}
+  else if(k===3){chord(t,2.2,.1);bell(2093,t+.18,1,.08)}
+  else if(k===4){chord(t,2.4,.1);[2637,3136].forEach((f,i)=>bell(f,t+.14+i*.12,.8,.08))}
+  else if(k===5){chord(t,2.6,.11,[2093]);[2093,2637,3136,4186].forEach((f,i)=>bell(f,t+.1+i*.08,.7,.08))}
+  else if(k===6){chord(t,3.4,.12,[2093,523.25]);const r=rng(9);for(let i=0;i<10;i++)bell(2600+r()*2200,t+.15+i*.1,.8,.06)}
+  else{/* オルゴールのようなきらめきのフレーズ */const ph=[1568,1318.5,2093,1975.5,1568,1760,1975.5,2093];ph.forEach((f,i)=>bell(f,t+i*.28,1.1,.13));chord(t+ph.length*.28,3.6,.12,[2093,3136])}}
+};
+function syncSnd(){$('snd').setAttribute('aria-pressed',soundOn?'true':'false');$('snd').setAttribute('aria-label',soundOn?'音をオフにする':'音をオンにする')}
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('omikuji-sound',soundOn?'on':'off')}catch(e){}syncSnd();if(soundOn&&ac())bell(1318.5,AC.currentTime+.02,.8,.15)});
+syncSnd();
+
+/* 霧が晴れる切り替え */
+let misting=false;
+function mist(swap,emergeId,inMs=650){
+ if(RM){swap();return}
+ if(misting)return;misting=true;
+ const m=$('mist');m.style.animationDuration='';m.className='mist in';m.style.animationDuration=inMs+'ms';
+ setTimeout(()=>{m.style.animationDuration='';swap();if(emergeId){const s=$(emergeId);s.classList.remove('emerge');void s.offsetWidth;s.classList.add('emerge')}m.className='mist out';
+  setTimeout(()=>{m.className='mist';misting=false},1400)},inMs);
+}
+
+/* 背景 */
+const sky=$('sky');
+function drawSky(){const W=innerWidth,H=innerHeight,r=rng(11);let s='';
+ for(let i=0;i<46;i++){const x=r()*W,y=r()*H,z=r(),c=['#e2b9c0','#c9bde3','#e5cf9f'][i%3];
+  if(z>.75){const k=3+z*4;s+=`<path d="M${x} ${y-k}L${x+k*.3} ${y-k*.3}L${x+k} ${y}L${x+k*.3} ${y+k*.3}L${x} ${y+k}L${x-k*.3} ${y+k*.3}L${x-k} ${y}L${x-k*.3} ${y-k*.3}Z" fill="${c}" opacity=".8"/>`}
+  else s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(z*1.6+.6).toFixed(2)}" fill="${c}" opacity=".7"/>`}
+ sky.innerHTML=s}
+const skyRO=new ResizeObserver(drawSky);skyRO.observe(document.body);
+
+/* 入力 */
+const st={name:'',blood:'',sign:''};
+try{Object.assign(st,JSON.parse(localStorage.getItem('uranai-slot')||'{}'))}catch(e){}
+$('blood').innerHTML=BLOODS.map(b=>`<button type="button" class="chip" data-v="${b.k}" aria-pressed="false">${b.k}型</button>`).join('');
+$('sign').innerHTML=SIGNS.map(s=>`<button type="button" class="chip" data-v="${s[0]}" aria-pressed="false">${s[0].replace('座','')}<small>${s[1]}</small></button>`).join('');
+$('name').value=st.name||'';
+function syncChips(){for(const g of ['blood','sign'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===st[g]?'true':'false');
+ $('lead').innerHTML=(st.blood&&st.sign)?`あなたは<strong>${esc(st.sign)}＆${esc(st.blood)}型の約${popOf(st.blood)}万人</strong>のひとり。`:''}
+for(const g of ['blood','sign'])$(g).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st[g]=b.dataset.v;syncChips()});
+syncChips();
+
+/* 運勢：総合運は確率表から直接、4つの運は総合運の近く（凶〜大吉） */
+function fortune(name,blood,sign,day){
+ const r=rng((Math.random()*4294967296)>>>0);/* 毎回ちがう結果 */
+ let x=r()*100,ti=0;
+ for(let i=TIERS.length-1;i>=0;i--){if(x<TIERS[i].p){ti=i;break}x-=TIERS[i].p}
+ /* 総合運の範囲に平均が入るように、4つの点数を決める */
+ const [lo,hi]=RANGE[ti],S=lo+Math.floor(r()*(hi-lo+1));
+ let sc;
+ if(S===400)sc=[100,100,100,100];
+ else{
+  sc=[0,1,2,3].map(()=>Math.max(60,Math.min(100,Math.round(S/4+(r()+r()+r()-1.5)*2*6))));
+  let d=S-sc.reduce((a,b)=>a+b,0),g=0;
+  while(d!==0&&g++<2000){const i=Math.floor(r()*4);if(d>0&&sc[i]<100){sc[i]++;d--}else if(d<0&&sc[i]>60){sc[i]--;d++}}
+ }
+ const pick=a=>a[Math.floor(r()*a.length)];
+ return{ti,sc,avg:S/4,overall:pick(D.overall[ti]),
+  adv:sc.map((v,i)=>pick(D.cats[CATS[i][0]][v<70?0:v<82?1:2])),
+  item:pick(D.items),color:pick(D.colors),num:Math.floor(r()*99)+1,act:pick(D.actions),
+  mate:SIGNS[Math.floor(r()*12)][0]+'＆'+BLOODS[Math.floor(r()*4)].k+'型'};
+}
+
+/* 小箱 */
+let F=null,step=0,busy=false;
+const wins=()=>[...$('reels').querySelectorAll('.win')];
+function markNext(){wins().forEach((b,i)=>{const n=i===step;b.classList.toggle('next',n);b.disabled=!n})}
+$('form').addEventListener('submit',e=>{e.preventDefault();
+ st.name=$('name').value.trim();
+ const miss=[!st.name&&'お名前',!st.blood&&'血液型',!st.sign&&'星座'].filter(Boolean);
+ if(miss.length){$('err').textContent=miss.join('・')+'を入れてね';return}
+ $('err').textContent='';
+ try{localStorage.setItem('uranai-slot',JSON.stringify(st))}catch(e){}
+ F=fortune(st.name,st.blood,st.sign,today());openBox();
+});
+/* 小箱を開く（もう一度占う：同じ結果をもう一度） */
+function openBox(){
+ S.start(F.ti);tm.forEach(clearTimeout);tm=[];cur=-1;shown=true;step=0;busy=false;
+ $('wName').textContent=st.name;$('wType').textContent=st.sign+'＆'+st.blood+'型';$('wDate').textContent=dateJa();
+ $('reels').innerHTML=CATS.map((c,i)=>`<div class="reel"><button type="button" class="win" aria-label="${c[1]}を占う"><span class="v">？</span></button><div class="k">${c[1]}</div></div>`).join('');
+ $('dots').innerHTML='<i></i>'.repeat(4);
+ $('msg').textContent='';
+ $('go').disabled=false;$('go').textContent='占う（1／4）';
+ markNext();
+ mist(()=>{$('s1').classList.add('hide');$('s2').classList.remove('hide');$('s3').classList.add('hide');$('s3').innerHTML='';scrollTo({top:0})},'s2');
+}
+function burst(el,n,inward){if(RM)return;const box=$('box'),b=box.getBoundingClientRect(),r=el.getBoundingClientRect();
+ const cx=r.left-b.left+r.width/2-6,cy=r.top-b.top+r.height/2-7;
+ for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark '+(inward?'sp-in':'sp-out');s.textContent=i%3?'✦':'✧';
+  s.style.left=cx+'px';s.style.top=cy+'px';const a=Math.PI*2*i/n,d=55+(i%3)*14;
+  s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');s.style.setProperty('--dl',(i%5)*.08+'s');
+  box.appendChild(s);setTimeout(()=>s.remove(),1900)}}
+/* 演出用の小さな部品 */
+const RB5=['#f0a3b6','#f3cf8f','#a9d8b6','#9fc2ec','#c3a9ea'];
+function wfx(box,cls,style){const e=document.createElement('i');e.className='wfx '+cls;if(style)e.style.cssText=style;box.appendChild(e);return e}
+function sparkOut(box,n,r,dl,x='50%',y='50%',sMin=3,sMax=7){for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.3,s=sMin+Math.random()*(sMax-sMin),c=RB5[i%5];wfx(box,'spk',`left:${x};top:${y};width:${s}px;height:${s}px;margin:-${s/2}px 0 0 -${s/2}px;background:${c};box-shadow:0 0 ${s*2}px ${c};--dx:${(Math.cos(a)*r*(.6+Math.random()*.4)).toFixed(0)}px;--dy:${(Math.sin(a)*r*(.6+Math.random()*.4)).toFixed(0)}px;--dl:${dl}s`)}}
+const clearW=el=>el.querySelectorAll('.wfx').forEach(e=>e.remove());
+/* 小窓を開く。演出の途中で押されたら、今の演出をすぐ終えて次の小窓へ */
+let cur=-1,shown=true,tm=[];
+const later=(fn,ms)=>tm.push(setTimeout(fn,RM?0:ms));
+function setWin(el,i,v,extra){const c=scoreCol(v),q=rankOf(v);el.className='win on q'+q+(q===6?' gold':'')+(extra||'');el.querySelector('.v').innerHTML=`${v}<small>点</small>`;el.style.setProperty('--tc',c);const d=$('dots').children[i];d.className='lit'+(v===100?' rbw':'');d.style.setProperty('--tc',c)}
+function applyWin(i,instant){
+ const v=F.sc[i],el=wins()[i],q=rankOf(v);
+ clearW(el);el.classList.remove('fade','next');
+ if(instant){setWin(el,i,v,' instant');return 0}
+ /* 100点：流れ星が真ん中で止まってはじけ、その光が「100点」になる */
+ if(v===100){el.className='win wait';wfx(el,'star');later(()=>{wfx(el,'pop');sparkOut(el,12,48,0);setWin(el,i,v)},750);return 1700}
+ setWin(el,i,v);
+ if(q===6)later(()=>burst(el,8,false),650);
+ return v>=88?1300:900;
+}
+function afterStep(){
+ busy=false;
+ if(step<4){$('go').textContent=`占う（${step+1}／4）`;markNext()}
+ else{wins().forEach(b=>{b.disabled=true;b.classList.remove('next')});$('go').textContent='総合運勢を見る';$('msg').textContent='4つの運勢がそろいました'}
+}
+function reveal(){
+ if(!F)return;
+ if(busy){tm.forEach(clearTimeout);tm=[];if(!shown){applyWin(cur,true);shown=true}step=cur+1;afterStep();if(step>=4)return}
+ if(step>=4){showTotal();return}
+ busy=true;cur=step;shown=false;
+ S.step(cur);
+ const el=wins()[cur];el.classList.remove('next');el.classList.add('fade');
+ later(()=>{const wait=applyWin(cur,false);shown=true;
+  later(()=>{step=cur+1;afterStep()},wait)},500);
+}
+$('go').addEventListener('click',reveal);
+$('box').addEventListener('click',e=>{const b=e.target.closest('.win');if(b&&(busy||b.classList.contains('next')))reveal()});
+
+function shareText(){return '#今日の運勢'}
+function showTotal(){
+ S.total();
+ mist(()=>{$('s2').classList.add('hide');renderResult();$('s3').classList.remove('hide');scrollTo({top:0})},null,550);
+}
+/* 結果を1枚の画像にする（1080×1350） */
+async function makeImage(){
+ try{await document.fonts.ready}catch(e){}
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const t=TIERS[F.ti],k=F.ti,MIN='"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif',GO='"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+ const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+ const rbw=(x0,x1)=>{const l=g.createLinearGradient(x0,0,x1,0);['#f0a3b6','#f3cf8f','#a9d8b6','#9fc2ec','#c3a9ea'].forEach((col,i)=>l.addColorStop(i/4,col));return l};
+ g.fillStyle='#f7efe9';g.fillRect(0,0,W,H);
+ const r=rng(11);for(let i=0;i<60;i++){g.fillStyle=['#e2b9c0','#c9bde3','#e5cf9f'][i%3];g.globalAlpha=.6;g.beginPath();g.arc(r()*W,r()*H,r()*3+1,0,7);g.fill()}g.globalAlpha=1;
+ g.fillStyle='#fff';g.shadowColor='#c98a9533';g.shadowBlur=40;rr(60,60,W-120,H-120,48);g.fill();g.shadowBlur=0;
+ g.fillStyle=k===7?rbw(60,W-60):t.c;rr(60,60,W-120,16,8);g.fill();
+ g.textAlign='center';g.fillStyle='#c98a95';g.font=`700 40px ${MIN}`;g.fillText('今日の運勢',W/2,160);
+ g.fillStyle='#8d7680';g.font=`400 30px ${GO}`;g.fillText(`${st.name} さん ・ ${st.sign}＆${st.blood}型 ・ ${dateJa()}`,W/2,212);
+ g.font=`400 28px ${GO}`;g.fillText('今日の総合運',W/2,300);
+ g.fillStyle=k===7?rbw(W/2-260,W/2+260):t.c;g.font=`700 ${t.n.length>2?170:200}px ${MIN}`;g.fillText(t.n,W/2,500);
+ const lw=60,gap=12,lx=W/2-(lw*8+gap*7)/2;TIERS.forEach((_,i)=>{g.fillStyle=i<=k?(k===7?rbw(lx,lx+lw*8+gap*7):t.c):'#ead8d6';rr(lx+i*(lw+gap),540,lw,14,7);g.fill()});
+ g.fillStyle='#8d7680';g.font=`400 24px ${GO}`;g.fillText('凶→末吉→吉→小吉→中吉→大吉→極大吉→奇跡',W/2,600);
+ if(k>=6){g.fillStyle=t.c;g.font=`500 32px ${MIN}`;g.fillText(k===7?'1000回に1回の、奇跡です':'365回に1度の、極大吉です',W/2,650)}
+ const bw=(W-120-80-30)/2,bh=130;CATS.forEach((cc,i)=>{const x=100+(i%2)*(bw+30),y=700+Math.floor(i/2)*(bh+24),v=F.sc[i],col=scoreCol(v);
+  g.fillStyle='#faf4f2';rr(x,y,bw,bh,28);g.fill();g.textAlign='left';g.fillStyle='#8d7680';g.font=`400 30px ${GO}`;g.fillText(cc[1],x+32,y+78);
+  g.textAlign='right';g.fillStyle=v===100?rbw(x+bw-220,x+bw-30):col;g.font=`700 64px ${MIN}`;g.fillText(v,x+bw-74,y+88);g.font=`700 30px ${MIN}`;g.fillText('点',x+bw-32,y+88)});
+ g.textAlign='left';const ly=1020;g.fillStyle='#8d7680';g.font=`400 26px ${GO}`;
+ g.fillText('ラッキーアイテム',100,ly);g.fillText('ラッキーカラー',100+bw+30,ly);
+ g.fillStyle='#4a3540';g.font=`700 34px ${GO}`;g.fillText(F.item,100,ly+48);
+ g.fillStyle=F.color[1];g.beginPath();g.arc(100+bw+30+16,ly+36,16,0,7);g.fill();g.strokeStyle='#0002';g.lineWidth=2;g.stroke();
+ g.fillStyle='#4a3540';g.fillText(F.color[0],100+bw+30+44,ly+48);
+ g.fillStyle='#8d7680';g.font=`400 26px ${GO}`;g.fillText('ラッキーナンバー',100,ly+120);g.fillText('相性のいい人',100+bw+30,ly+120);
+ g.fillStyle='#4a3540';g.font=`700 34px ${GO}`;g.fillText(String(F.num),100,ly+168);g.fillText(F.mate,100+bw+30,ly+168);
+ g.textAlign='center';g.fillStyle='#c98a95';g.font=`500 26px ${GO}`;g.fillText('#今日の運勢',W/2,H-90);
+ $('shot').src=c.toDataURL('image/png');$('modal').classList.remove('hide');$('mclose').focus();
+}
+$('mclose').addEventListener('click',()=>$('modal').classList.add('hide'));
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.add('hide')});
+function renderResult(){
+ const t=TIERS[F.ti],k=F.ti,s3=$('s3');
+ const rare=k===7?'<p class="rare">1000回に1回の、奇跡です</p>':k===6?'<p class="rare">365回に1度の、極大吉です</p>':'';
+ const T0=RM?0:.65,KT=T0+(k===7?1.1:0);/* KT: 文字が浮かび始める時刻 */
+ const base=RM?0:KT+1.2;let n=0;const DL=()=>`--d:${RM?0:(base+(n++)*.15).toFixed(2)}s`;
+ const heroCls=k===5?' beam':k===6?' glow':'';
+ s3.innerHTML=`<article class="letter k${k+1}" style="--tc:${t.c}">
+  <div class="head rv" style="${DL()}"><div><div class="nm">${esc(st.name)} さんへ</div><div class="meta">${esc(st.sign)}＆${esc(st.blood)}型 ・ ${dateJa()}</div></div><div class="stamp">Lucky<br>day</div></div>
+  <div class="hero${heroCls}" id="hero" style="--h0:${KT}s;--a0:${T0}s"><div class="cap rv" style="--d:${RM?0:(KT+.4).toFixed(2)}s">今日の総合運</div><div class="t in" style="animation-delay:${KT}s">${t.n}</div>
+   <div class="rv" style="${DL()}"><div class="ladder${k>=5?' grow':''}" aria-label="8段階中、下から${k+1}番目">${TIERS.map((_,i)=>`<i class="${i<=k?'on':''}" style="--i:${i}"></i>`).join('')}</div>
+   <p class="lnote">凶→末吉→吉→小吉→中吉→大吉→極大吉→奇跡</p>${rare}</div></div>
+  <div class="cards rv" style="${DL()}">${CATS.map((c,i)=>{const v=F.sc[i];return `<div class="cc" style="--tc:${scoreCol(v)}"><div class="top"><span class="k">${c[1]}</span><span class="lv${v===100?' rbt':''}">${v}<small>点</small></span></div><p>${esc(F.adv[i])}</p></div>`}).join('')}</div>
+  <div class="sec rv" style="${DL()}"><h3>今日のアドバイス</h3><p class="adv">${esc(F.overall)}</p></div>
+  <div class="sec rv" style="${DL()}"><h3>今日のラッキー</h3><div class="lucky">
+   <div class="lk"><span>ラッキーアイテム</span><b>${esc(F.item)}</b></div>
+   <div class="lk"><span>ラッキーカラー</span><b><i class="sw" style="background:${esc(F.color[1])}"></i>${esc(F.color[0])}</b></div>
+   <div class="lk"><span>ラッキーナンバー</span><b>${F.num}</b></div>
+   <div class="lk"><span>相性のいい人</span><b>${esc(F.mate)}</b></div>
+  </div></div>
+ </article>
+ <div class="acts rv" style="${DL()}">
+  <button class="btn2" id="re" type="button">もう一度占う</button>
+  <button class="btn2" id="restart" type="button">最初からやり直す</button>
+  <a class="btn2 x" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(shareText())}">Xでシェア</a>
+  <button class="btn2" id="img" type="button">画像を保存</button>
+ </div>`;
+
+ setTimeout(()=>S.rank(k),KT*1000);
+ if(k===7&&!RM)setTimeout(()=>{/* 少し大きな光が5か所で、ぽん、ぽんとはじける */const h=$('hero');if(!h)return;
+  for(let q=0;q<5;q++){const x=(14+Math.random()*72).toFixed(0)+'%',y=(22+Math.random()*56).toFixed(0)+'%',d=(q*.16).toFixed(2);wfx(h,'pop',`left:${x};top:${y};--p:110px;--dl:${d}s`);sparkOut(h,17,55+Math.random()*25,d,x,y,4,9)}
+  setTimeout(()=>clearW(h),2400)},T0*1000);
+ if(k===6)setTimeout(()=>{if(!RM&&k<7){const h=$('hero');if(h){const b=h.getBoundingClientRect();for(let i=0;i<(k===6?14:8);i++){const s=document.createElement('span');s.className='spark sp-out';s.textContent=i%3?'✦':'✧';s.style.left=(b.width/2-6)+'px';s.style.top=(b.height/2-7)+'px';const a=Math.PI*2*i/(k===6?14:8),d=80+(i%3)*16;s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d*.6+'px');h.appendChild(s);setTimeout(()=>s.remove(),1500)}}}},KT*1000+400);
+ $('img').onclick=makeImage;
+ $('re').onclick=()=>openBox();/* 同じ結果をもう一度 */
+ $('restart').onclick=()=>{$('s3').classList.add('hide');$('s1').classList.remove('hide');scrollTo({top:0})};/* 入力から。毎回ちがう結果 */
+}
+}
+</script>
+</body>
+</html>
